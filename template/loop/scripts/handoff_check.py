@@ -5,7 +5,9 @@
 #   handoff_check.py selftest   every check refuses its planted break (a dirty tree, two NOW entries, a stale map)
 #
 # The checks: the tree is committed (loop/state/ is gitignored, so the loop's own files never count); NOW
-# (loop/HANDOFF.md) holds exactly one '**Where we are' entry within its line cap; the done map equals a fresh build.
+# (loop/HANDOFF.md) holds exactly one '**Where we are' entry within its line cap; the done map equals a fresh build;
+# the code keeps to the tree (structure.py: once the owner has locked it, a code file in no place or a new link that
+# breaks a rule is refused; a place with no job, and a place NOW names that the tree does not have, always).
 # Every refusal is logged to loop/state/catches.csv (kit.catch).
 #
 # Stdlib only. Run with python3 -I.
@@ -59,6 +61,14 @@ def map_problems(root):
     return [] if r.returncode == 0 else [f"the done map differs from a fresh build: {(r.stdout or r.stderr).strip()[-160:]}"]
 
 
+def structure_problems(root):
+    import structure
+    S = structure.load(root)
+    if S is None:
+        return []
+    return structure.problems(S, structure.relate(root, S)) + structure.now_problems(root, S)
+
+
 def check(root):
     root = Path(root)
     porcelain = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True).stdout
@@ -68,6 +78,7 @@ def check(root):
     out += [("handoff:now-shape", p) for p in now_problems(now.read_text() if now.exists() else "", cap)]
     out += [("handoff:map-stale", p) for p in map_problems(root)]
     out += [("handoff:road", p) for p in road_problems(root)]
+    out += [("handoff:tree", f"the tree: {p}") for p in structure_problems(root)]
     return out
 
 
@@ -115,6 +126,10 @@ def selftest():
         sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "x without the map")
         ids = [i for i, _ in check(root)]
         must(ids == ["handoff:map-stale"], f"a stale done map is refused ({ids})")
+        (root / "loop" / "structure.json").write_text(json.dumps({"locked": {"date": "d", "words": "yes"}, "places": [{"id": "core", "job": "the core", "paths": ["core/*"]}]}))
+        (root / "stray.py").write_text("x = 1\n")
+        ids = [i for i, _ in check(root)]
+        must("handoff:tree" in ids, f"a code file in no place of a locked tree is refused ({ids})")
         del os.environ["LOOP_CATCHES"]
     if bad:
         print("handoff_check selftest: FAILED: " + "; ".join(bad))
@@ -132,4 +147,4 @@ if __name__ == "__main__":
     if p:
         print("handoff_check: NOT CLEAN\n  " + "\n  ".join(w for _, w in p))
         sys.exit(1)
-    print("handoff_check: clean · the tree committed, NOW one entry, the done map and the roadmap fresh")
+    print("handoff_check: clean · the work committed, NOW one entry, the done map and the roadmap fresh, the code kept to the tree")

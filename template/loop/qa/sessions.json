@@ -1,0 +1,4 @@
+{
+ "what": "The story of each session with the owner, newest first, in sentences a person who never saw the project can follow: what we set out to do (set_out), what happened (happened), what we learned (learned), what changed (changed), what is open (open), where to read more (read_more), the owner's words that matter (owner_words) and Claude's mistakes with what each taught (claude_mistakes, each {did, taught}). Written at the end of every session; the newest ten stay here, older ones live in git. NOW points here; the start screen prints the newest.",
+ "sessions": []
+}

@@ -52,6 +52,13 @@ def adopt(dest, A, write_files, finish, quiet=False):
     if ".gitignore" in kept:  # keep the owner's file; the loop's own ignores go next to what they ignore
         for rel, text in NESTED_IGNORE.items():
             (dest / rel).write_text(text)
+    if "CLAUDE.md" in kept:  # the owner's own instructions are never cut for them: their cap in words starts at their size
+        import json
+        n, kf = len((dest / "CLAUDE.md").read_text(errors="replace").split()), dest / "loop/kit.json"
+        K = json.loads(kf.read_text())
+        if n > K["words"]["core"]:
+            K["words"]["core"] = n
+            kf.write_text(json.dumps(K, ensure_ascii=False, indent=1) + "\n")
     hooks = subprocess.run(["git", "config", "--get", "core.hooksPath"], cwd=dest, capture_output=True, text=True).stdout.strip()
     init = None if (dest / ".git").exists() else ["git", "init", "-q", "-b", "main"]
     added = [*OWN, *[f for f in ROOT_FILES if f not in kept and (dest / f).exists()], *work]

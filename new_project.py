@@ -10,7 +10,7 @@
   python3 new_project.py --help                          this text
 
 What it does: copies template/ to <path> (which must not exist or be empty); fills CLAUDE.md, loop/HANDOFF.md,
-DECISIONS.md; writes loop/kit.json, loop/qa/done-rules.json, loop/qa/memory.json (the owner's personal rules, then
+DECISIONS.md; writes loop/kit.json, loop/structure.json (the tree), loop/qa/done-rules.json, loop/qa/memory.json (the owner's personal rules, then
 the project's), loop/qa/resources.json; `git init -b main`; core.hooksPath = .claude/githooks; builds the done map;
 first commit. Then, in the project: `python3 -I loop/scripts/build_donemap.py --brief`, `bash loop/scripts/selftest.sh`,
 and when the owner says so, `loop/loop.sh start`.
@@ -24,12 +24,19 @@ answers.json (only name, mission and steps are required):
         "file:src/counter.py",                  shorthand: file:<glob> | cmd:<shell> | grep:<path>::<text> | git:<path>
         {"what": "tests pass", "cmd": "python3 -m unittest -q"},     or a full line (kit.py: file/cmd/json/grep/git)
         {"what": "v1", "json": "loop/x.json", "field": "a.b", "op": ">=", "value": 1}],
+      "place": "counter",                        the place of the tree this step works in, optional
       "needs_owner": false,                      true: the unattended loop never takes it
       "waits_on": []}],                         default: the step before it
    "phases": [{"name": "Counter works",          the roadmap, optional; default: one phase per step. Each step in one
                "steps": ["core"], "done_means": "..."}],   phase; version 1's reason is the mission
    "architecture": {"read": "...", "nodes": [{"id": "a", "name": "...", "does": "...", "x": 20, "y": 20, "w": 160, "h": 90, "ruled": ["step:core"],
                      "built": [...], "proven": [...], "code": ["src/x.py"]}], "edges": [{"from": "a", "to": "b", "label": "..."}]},  the schematic, optional
+   "tree": {"places": [                        the tree, proposed before the road (structure first), top to bottom:
+              {"id": "counter", "name": "The counter", "job": "one line: the one job of this place",
+               "takes": "what it is handed", "gives": "what it hands back", "paths": ["src/*"]}],   a place uses only the places above it
+            "base": ["..."], "peers": [["a", "b"]], "only_read": ["tests"],   used by all · never use each other · may read anything
+            "rules": ["..."], "words": "the owner's own yes to the tree: it is then locked"},   optional; default: one place per
+                                                 root entry, its job not said yet, a draft until `structure.py lock "<words>"`
    "words": [{"word": "...", "means": "..."}],  the shared words, optional
    "genesis": {"what": "...", "why": "...", "for_whom": "...", "not": "...", "done": "...", "open": "...",
                "words": ["the owner's own sentences, verbatim"]},   the founding interview -> GENESIS.md
@@ -65,8 +72,11 @@ SAMPLE = {
                 "not": "Not an editor, not a spell checker.", "done": "It counts my own files the way I count them.",
                 "open": "Whether a hyphenated word is one word or two.",
                 "words": ["I want a counter I can trust on my own files, not a toy that only passes its tests"]},
+    "tree": {"places": [{"id": "counter", "name": "The counter", "job": "Counts the words of one text file.", "takes": "the path of a file", "gives": "a number", "paths": ["src/*"]},
+                        {"id": "tests", "name": "The tests", "job": "Prove the counter on files whose count is known.", "paths": ["tests/*"]}],
+             "only_read": ["tests"], "words": "yes, the counter and its tests, nothing else"},
     "steps": [
-        {"id": "counter", "name": "The counter counts", "done_when": [
+        {"id": "counter", "name": "The counter counts", "place": "counter", "done_when": [
             "file:src/count.py",
             {"what": "the counter's tests pass", "cmd": "python3 -I -m unittest discover -s tests -q"}]},
         {"id": "ship", "name": "The owner tries it on their own file", "needs_owner": True, "done_when": [
@@ -128,6 +138,7 @@ def problems(A):
                 out.append(f"step {sid} line {j}: {e}")
     for sid, s in zip(ids, steps):
         out += [f"step {sid}: waits on unknown step {w!r}" for w in s.get("waits_on", []) if w not in ids]
+    out += tree_problems(A, ids, steps)
     rules = A.get("rules") or []
     base = len(json.loads((TEMPLATE / "loop" / "qa" / "memory.json").read_text())["rules"])
     if base + len(rules) > 12:
@@ -135,6 +146,42 @@ def problems(A):
     for r in rules:
         if not r.get("id") or not r.get("rule") or not r.get("headline") or len(r["headline"]) > 170:
             out.append(f"rule {r.get('id')!r}: needs id, rule, and a headline of at most 170 characters")
+    return out
+
+
+def tree_of(A, today):
+    """The tree the project starts with: the one proposed at boot, locked when the owner's yes came with it; else a
+    draft with one place per work folder, its job still to be said."""
+    T = A.get("tree") or {}
+    places = [{"id": p.get("id") or slug(p.get("name", "")), "name": p.get("name") or p.get("id"), "job": str(p.get("job") or "").strip(),
+               **{k: str(p[k]).strip() for k in ("takes", "gives") if str(p.get(k) or "").strip()}, "paths": list(p.get("paths") or [])}
+              for p in T.get("places") or []] or \
+             [{"id": slug(e), "name": e, "job": "(not said yet: what this folder does, in one line)", "paths": [f"{e}/*"]}
+              for e in (A.get("root_entries") or ["src", "tests"]) if "." not in e]
+    words = str(T.get("words") or "").strip()
+    return {"what": "The tree of this project, written to be read: the places from top to bottom, each with its one job and the paths that are it. A place uses only the "
+                    "places above it; 'base' places may be used by all; the places of one 'peers' group never use each other; an 'only_read' place may read "
+                    "anything. loop/scripts/structure.py shows how it stands and holds the code to it once it is locked. A place, a rule or the order changes "
+                    "only with the owner's words (structure.py lock).",
+            "locked": {"date": today, "words": words, "history": []} if words else None,
+            "rules": list(T.get("rules") or ["A place uses only the places above it.", "One job each: one thing in, one thing out.",
+                                             "A new piece of code goes into a place that exists; a piece with no place means the tree must change, with the owner's words."]),
+            "places": places, "base": list(T.get("base") or []), "peers": [list(g) for g in T.get("peers") or []], "only_read": list(T.get("only_read") or []),
+            "code": {"ext": [".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"], "skip": []}, "known_breaks": []}
+
+
+def tree_problems(A, step_ids, steps):
+    T = A.get("tree")
+    if T is None:
+        return [f"step {sid}: it names the place {s['place']!r} and no tree was given" for sid, s in zip(step_ids, steps) if s.get("place")]
+    sys.path.insert(0, str(TEMPLATE / "loop" / "scripts"))
+    import structure
+    S = tree_of(A, "today")
+    out = [f"tree: {p}" for p in structure.shape_problems(S)]
+    if not S["places"]:
+        out.append("tree: it names no place")
+    ids = [p["id"] for p in S["places"]]
+    out += [f"step {sid}: it names the place {s['place']!r}, which the tree does not have" for sid, s in zip(step_ids, steps) if s.get("place") and s["place"] not in ids]
     return out
 
 
@@ -212,11 +259,12 @@ def write_files(dest, A):
     steps, prev = [], None
     for i, s in enumerate(A["steps"]):
         sid = s.get("id") or slug(s.get("name", f"step-{i + 1}"))
-        steps.append({"id": sid, "name": s.get("name", sid), "needs_owner": bool(s.get("needs_owner")),
+        steps.append({"id": sid, "name": s.get("name", sid), **({"place": s["place"]} if s.get("place") else {}), "needs_owner": bool(s.get("needs_owner")),
                       "waits_on": list(s["waits_on"]) if "waits_on" in s else ([prev] if prev else []),
                       "done_when": [line_of(x) for x in s["done_when"]]})
         prev = sid
     W = lambda rel, obj: (dest / rel).write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n")
+    W("loop/structure.json", tree_of(A, today))
     W("loop/qa/done-rules.json", {"what": "What 'done' means: steps, each with checkable lines. Adding is free; weakening needs the owner's own hand (loop/scripts/locks.py).",
                                   "project": name, "mission": V["MISSION"], "steps": steps})
     # the roadmap (the owner, 2026-11-13: "standardized, visual, minimalist, works with the loop-project we did and will be used
@@ -234,7 +282,7 @@ def write_files(dest, A):
                             "phases": phases, "architecture": dict(A.get("architecture") or {}), "words": list(A.get("words") or []),
                             "health": {"engine": {"dirs": [e for e in (A.get("root_entries") or ["src"]) if e not in ("tests", "test", "docs")], "skip": [".test.ts", "_test.py"]},
                                        "helpers": {"dirs": ["loop"], "ext": [".py", ".sh", ".mjs"]},
-                                       "instructions": [{"name": "Instructions", "file": "CLAUDE.md", "cap": 200, "unit": "lines"},
+                                       "instructions": [{"name": "Instructions", "file": "CLAUDE.md", "count": "words", "cap": 550, "unit": "words"},
                                                         {"name": "NOW", "file": "loop/HANDOFF.md", "count": "now_words", "cap": 150, "unit": "words"},
                                                         {"name": "Working rules", "file": "loop/qa/memory.json", "count": "rules", "cap": 12, "unit": "rules"}],
                                        "clutter": [{"name": "loose items in loop/state", "dir": "loop/state"}],
@@ -246,19 +294,25 @@ def write_files(dest, A):
                         "notify_title": A.get("notify_title") or name, "ntfy_topic": A.get("ntfy_topic") or DEFAULT_TOPIC,
                         "root_ok": kitroot + [e for e in (A.get("root_entries") or []) if e not in kitroot],
                         "locked_globs": ["loop/reviews/*"] + [g for g in (A.get("locked_globs") or []) if g != "loop/reviews/*"],
-                        "caps": {"CLAUDE.md": 200, "loop/HANDOFF.md": 20}, "max_rules": 12, "headline_max": 170, "subject_max": 100,
+                        "caps": {"loop/HANDOFF.md": 20}, "words": {"core": 550, "start": 1200, "learned_lines": 7, "learned_line_words": 25}, "max_rules": 12, "headline_max": 170, "subject_max": 100,
                         "allowed_tools_extra": list(A.get("allowed_tools_extra") or []), "max_iters": int(A.get("max_iters") or 30),
                         "created": f"{today} by loop-kit"})
     mem = json.loads((dest / "loop/qa/memory.json").read_text())
     mem["rules"] += [{"id": r["id"], "headline": r["headline"], "rule": r["rule"], "since": today, "from": name} for r in (A.get("rules") or [])]
+    # Our words: the shared words given at boot open the list the owner and Claude grow together (the rule 'words').
+    given = [w for w in (A.get("words") or []) if str(w.get("word", "")).strip()]
+    for r in mem["rules"]:
+        if r["id"] == "words" and given:
+            r["rule"] = r["rule"].replace("THE WORDS: (none yet).", "THE WORDS: " + " ".join(f"{w['word'].strip()}: {str(w.get('means', '')).strip()}." for w in given))
     W("loop/qa/memory.json", mem)
     # The index on the start screen (index.py): what exists, the mission ledger, the owner's corrections. Entry 1 of the ledger is
     # the mission in the owner's own words where given ("mission_words"), else the mission line.
     W("loop/qa/index.json", {"what": "The project's index, printed at every start by loop/scripts/brief.py through index.py: project lines (each names a real file), the mission ledger (the owner's words, dated, never rewritten) and the owner's corrections in force. Lean: replace or shorten, never only add.",
                              "project": [
-                                 {"says": "The instructions: the mission, how a unit runs, the hard rules and the doors.", "file": "CLAUDE.md"},
+                                 {"says": "The instructions: the mission, working with the owner, the hard rules and the doors; the rest one topic at a time.", "file": "CLAUDE.md"},
                                  {"says": "The genesis: what this is, why, for whom, what it is not, what is open, in the owner's words.", "file": "GENESIS.md"},
                                  {"says": "What the owner decided, numbered and append-only.", "file": "DECISIONS.md"},
+                                 {"says": "The tree: every place with its one job, which place may use which, and the paths that are it.", "file": "loop/structure.json"},
                                  {"says": "The road: phases over the done map's steps; it changes only by the owner's words, as a numbered version.", "file": "loop/roadmap.json"},
                                  {"says": "What done means: every step, each with lines a machine checks.", "file": "loop/qa/done-rules.json"}],
                              "ledger": [{"n": 1, "date": today, "words": (first_words(A) or V["MISSION"]).strip(),
@@ -268,6 +322,7 @@ def write_files(dest, A):
         {"id": "done-map", "where": "loop/qa/done-map.json", "answers": "is the project done; which line is open in which step; which step can start"},
         {"id": "done-rules", "where": "loop/qa/done-rules.json", "answers": "what done means: every step and its checkable lines"},
         {"id": "now", "where": "loop/HANDOFF.md", "answers": "where we are now, the last unit, what is open"},
+        {"id": "tree", "where": "loop/structure.json", "answers": "the places of the project, each one's job, which place may use which, where a file belongs (structure.py --place <id>)"},
         {"id": "roadmap", "where": "loop/roadmap.json", "answers": "the road: the phases, where we are, every version of the road (page loop/roadmap.html)"},
         {"id": "decisions", "where": "DECISIONS.md", "answers": "what the owner decided, numbered"},
         {"id": "rules", "where": "loop/qa/memory.json", "answers": "how to work with the owner: the working rules in full"},

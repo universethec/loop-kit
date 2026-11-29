@@ -6,7 +6,7 @@
 #
 # 1. done-rules: no step removed; a step's done_when lines and waits_on only grow; needs_owner never goes true -> false.
 # 2. DECISIONS.md is append-only: no line removed (a line may grow, e.g. a '(replaced by D7)' mark at its end).
-# 3. Sizes (kit.json): CLAUDE.md <= 200 lines, loop/HANDOFF.md <= 20, memory.json <= 12 rules, headlines <= 170 chars.
+# 3. Sizes (kit.json): loop/HANDOFF.md <= 20 lines (CLAUDE.md is held in words, by lean.py), memory.json <= 12 rules, headlines <= 170 chars.
 # 4. A lock (the kit's scripts, kit.json, loop.sh, settings, githooks) changes only by the owner's own hand.
 # 5. No new entry at the repo root outside kit.json root_ok.       6. A commit subject over kit.json subject_max (100).
 # The owner's own hand: LOOP_OWNER=1 in the owner's environment skips 1, 2, 4 and 5; the tool guard refuses that token from a session.
@@ -165,7 +165,6 @@ def selftest():
     must(check_decisions("--- a\n+++ b\n-D1 old\n+D1 old (replaced by D2)\n") == [], "a decision marked replaced passes")
     must(check_decisions("--- a\n+++ b\n-D1 old\n+D1 new wording\n"), "a reworded decision is refused")
     c = dict(kit.DEFAULTS)
-    must(check_text("CLAUDE.md", "x\n" * 201, c), "a 201-line CLAUDE.md is refused")
     must(check_text("loop/HANDOFF.md", "x\n" * 21, c), "a 21-line NOW is refused")
     must(check_text("loop/qa/memory.json", json.dumps({"rules": [{"id": "r", "headline": "h"}] * 13}), c), "13 working rules are refused")
     must(check_text("loop/qa/memory.json", json.dumps({"rules": [{"id": "r", "headline": "h" * 171}]}), c), "a 171-char headline is refused")

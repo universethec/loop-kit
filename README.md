@@ -13,6 +13,11 @@ yes or change a line; it builds the project, makes the first commit, and every s
 
 - **A genesis.** `GENESIS.md`: what the project is, why, for whom, what it is not, what is open, your words quoted
   exactly; it grows by dated entries and is never rewritten. The road is proposed from it.
+- **The tree, before the road.** `loop/structure.json`: the places of your project from top to bottom, each with one
+  job, what it takes and gives, and the files that are it. It is agreed before any code, so every piece of work has
+  somewhere to point: what does this place do, where is it short, which other place does it lean on. Once you lock
+  it with your own words, every close refuses a code file with no place and a new link that breaks a rule; the links
+  that broke one on the day of the lock are listed and can only go down. `structure.py --place <id>` shows one place.
 - **The road and the done map.** Your project is a few steps; each step is done only when its lines pass (a file
   exists, a command passes, a file holds some words), never because a sentence says so. The road (phases over the
   steps) changes only through your own words, as a numbered version. A page, `loop/roadmap.html`, shows where you are.
@@ -21,6 +26,10 @@ yes or change a line; it builds the project, makes the first commit, and every s
   result is kept with the commit. One page, `loop/activity.html`, shows every piece of work, newest first.
 - **Guards that are not only words.** No `git push` without you, no deleting files, locked paths, short commit
   subjects. Each guard plants its own failure in a self-check, so you know it still bites.
+- **Only what helps.** Words piled on a session make it worse, so what it reads before its first thought has a cap
+  in words: short instructions (`CLAUDE.md`), and the rest read one topic at a time when the moment comes
+  (`questions.py how <topic>`). To add a line, cut one. A line of yours is never cut, only moved: the commit refuses
+  the instructions without it. What tripped one session is one short line for the next. `lean.py` shows the count.
 - **The start screen, every session:** where you are on the map, NOW (a few lines), the last commits, the working
   rules, and the project index:
   - **what exists**, one line each, every line naming a real file (the check refuses a line whose file is gone);
@@ -97,6 +106,9 @@ What the start screen and the commands say, in plain words.
 | Word | What it means |
 |---|---|
 | genesis | The first interview: what the project is, why, for whom, what it is not, in your words. |
+| the tree, place | The parts of the project, top to bottom, each with one job and its files. A place uses only the places above it. Agreed before the road; changed only by your words. |
+| draft, locked (the tree) | A draft tree is shown and checked for its shape only. Locked, with your words: the code is held to it at every close. |
+| link, break, known break | A link: one file using another across two places. A break: a link the tree's rules do not allow. Known breaks are the ones that existed at the lock; the list only gets shorter. |
 | road, phase | The plan: a few stretches (phases), in order. The road changes only when you say so, as a new numbered version. |
 | done map, step | The list of small pieces of work (steps). A step is done only when a machine can check it. |
 | line, met | One thing a machine checks for a step (a file is there, a command works). Met means it passed. |

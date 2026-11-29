@@ -26,7 +26,8 @@ OPS = ("==", "!=", ">=", "<=", ">", "<", "len>=", "len==", "exists")
 DEFAULTS = {"project": "project", "session": "loop", "model": "claude-opus-5-5", "effort": "xhigh",
             "notify_title": "loop", "ntfy_topic": "", "autonomous_env": "LOOP_AUTONOMOUS",
             "root_ok": ["CLAUDE.md", "DECISIONS.md", "loop", ".claude", ".git", ".gitignore"],
-            "locked_globs": ["loop/reviews/*"], "caps": {"CLAUDE.md": 200, "loop/HANDOFF.md": 20},
+            "locked_globs": ["loop/reviews/*"], "caps": {"loop/HANDOFF.md": 20},
+            "words": {"core": 550, "start": 1200, "learned_lines": 7, "learned_line_words": 25},
             "max_rules": 12, "headline_max": 170, "subject_max": 100, "allowed_tools_extra": [], "max_iters": 30}
 
 # Every gate that can refuse, by the id it logs under. dream.py reads this list, so a gate that never catches
@@ -41,7 +42,8 @@ CHECKS = {
     "guard:root-entry": "an edit tool makes a new entry at the repo root",
     "locks:rules-weakened": "done-rules lost a step, a line, a wait, or a needs_owner flag",
     "locks:decisions-append-only": "a line was removed from DECISIONS.md",
-    "locks:size-cap": "CLAUDE.md, NOW or the working rules over their caps",
+    "locks:size-cap": "NOW or the working rules over their caps",
+    "lean:words": "what a session reads at the start grew past its cap in words, or lost a line of the owner's",
     "locks:lock-changed": "a lock file changed without the owner's own hand",
     "locks:root-entry": "a commit adds a new entry at the repo root",
     "locks:subject-cap": "a commit subject over the cap",
@@ -66,6 +68,7 @@ def conf(root=None):
     c = dict(DEFAULTS)
     if f.exists():
         c.update(json.loads(f.read_text()))
+    c["words"] = {**DEFAULTS["words"], **(c.get("words") or {})}  # a project booted before the word caps gets them
     return c
 
 

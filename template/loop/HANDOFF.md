@@ -6,6 +6,7 @@ history is `git log`.
 
 ## NOW — you are here
 
-**Where we are ({{DATE}}):** the project was created by loop-kit; nothing is built yet. The next step is the map's first startable step.
+**Where we are — the line ({{DATE}}):** not set yet. After the genesis interview, the owner and Claude write it: we are learning [X], because [Y]. Done when [Z]. Place: [the place of the tree the work is in].
+**Parked until the line is answered:** nothing yet.
 
-**NOW holds exactly one entry, at most five lines.** Each unit replaces it; open notes go on their phase of the roadmap.
+**NOW holds the line, what is parked and what is next, at most five lines.** Each unit updates it.

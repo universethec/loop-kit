@@ -8,6 +8,8 @@
 #   questions.py <task words> [--step ID]   the target, where it stands, then the questions in order, each answered
 #                                           by a few lines or by the one command that gives them
 #   questions.py decision D4                one decision, and the later ones that name it (replaced, amended)
+#   questions.py how [topic]                how we work, one topic at a time (the sections moved out of the
+#                                           instructions, loop/qa/how.json); rules, rule <id>, all
 #   questions.py selftest                   planted truths
 #
 # THE ORDER IS THE RULE: (a) what the project already holds (the done map's met lines, the resources), (b) what the owner
@@ -105,6 +107,23 @@ def questions(task, F, step_id=None):
     return out
 
 
+def how(a, T, rules):
+    """How we work, one topic at a time: T, the sections moved out of the instructions (loop/qa/how.json, 'topics');
+    'rules', the working rules one line each; 'rule <id>', one in full; 'all', every topic."""
+    t = a[0] if a else ""
+    if t in T:
+        return T[t]
+    if t == "all":
+        return "\n\n".join(T.values())
+    if t == "rules":
+        return "\n".join(f"- {r['id']}: {r.get('headline', r['rule'])}" for r in rules) + "\none in full: questions.py how rule <id>"
+    if t == "rule" and len(a) > 1:
+        return next((r["rule"] for r in rules if r["id"] == a[1]), f"how rule {a[1]}: no such rule ({', '.join(r['id'] for r in rules)})")
+    first = [f"- {k}: {v.splitlines()[0].lstrip('# ').strip()[:90]}" for k, v in T.items()]
+    return ("" if not t else f"how {t}: no such topic\n") + "TOPICS (questions.py how <topic>):\n" + "\n".join(
+        first + ["- rules: the working rules, one line each (rule <id>: one in full)", "- all: every topic"])
+
+
 def selftest():
     bad = []
     must = lambda ok, what: ok or bad.append(what)  # noqa: E731
@@ -126,19 +145,28 @@ def selftest():
     must(any("D2 (" in x for x in q) and any("v1 (" in x for x in q) and any("counter speed is open" in x for x in q), "a decision, a version or a note holding the words was missed")
     q2 = questions("the counter", F)
     must(not any(x.startswith("TARGET: Counter") for x in q2), "a target was chosen from words alone")
+    HT, HR = {"go": "## A unit\nbuild it", "lost": "## Am I lost?\nlook it up"}, [{"id": "talk", "headline": "plain", "rule": "talk plainly, always"}]
+    must(how(["go"], HT, HR) == HT["go"] and "- lost: Am I lost?" in how([], HT, HR) and how(["x"], HT, HR).startswith("how x: no such topic"),
+         "a topic was not shown alone, or the list of topics does not name each by its first line")
+    must(how(["rule", "talk"], HT, HR) == "talk plainly, always" and "- talk: plain" in how(["rules"], HT, HR) and "no such rule" in how(["rule", "z"], HT, HR),
+         "a working rule was not shown in full, or the rules not one line each")
     if bad:
         print("questions selftest: FAIL\n  - " + "\n  - ".join(bad))
         return 1
-    print("questions selftest: ok · four kinds in order · a decision with what names it · no target from words alone")
+    print("questions selftest: ok · four kinds in order · a decision with what names it · no target from words alone · how, one topic at a time")
     return 0
 
 
 def main(a):
     if not a or a[0] in ("-h", "--help"):
-        print("usage: questions.py <task words> [--step ID] | decision Dn | selftest")
+        print("usage: questions.py <task words> [--step ID] | decision Dn | how [topic] | selftest")
         return 2
     if a[0] == "selftest":
         return selftest()
+    if a[0] == "how":
+        read = lambda p: json.loads((kit.ROOT / p).read_text()) if (kit.ROOT / p).exists() else {}  # noqa: E731
+        print(how(a[1:], read("loop/qa/how.json").get("topics") or {}, read("loop/qa/memory.json").get("rules") or []))
+        return 0
     if a[0] == "decision" and len(a) >= 2:
         n = int(a[1].lstrip("Dd"))
         print("\n".join(decision((kit.ROOT / "DECISIONS.md").read_text(), n)))

@@ -204,6 +204,8 @@ def instruction_size(root, x):
     t = f.read_text(errors="replace")
     if x.get("count") == "rules":
         return len(json.loads(t).get("rules", []))
+    if x.get("count") == "words":
+        return len(t.split())
     if x.get("count") == "now_words":
         ls = t.splitlines()
         head = next((i for i, s in enumerate(ls) if s.startswith("## NOW")), -1)
