@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Listening: dreaming from the owner's own words (ported from harbingr-v2, 2026-11-16, the owner: "dreaming with self-learning,
+# Listening: dreaming from the owner's own words (2026-11-16, the owner: "dreaming with self-learning,
 # without bloating"; "I want you to become intelligent from session to session"). A pass after a session with the owner that
 # reads only the messages the harness marks as typed by a person, and proposes changes to the project's index
 # (loop/qa/index.json: project lines, ledger, corrections) and to the working rules (loop/qa/memory.json). Every

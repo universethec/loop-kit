@@ -156,6 +156,25 @@ def shape_problems(S):
     return out
 
 
+def stage_problems(root, S, dirs=None, has=None):
+    """Stage folders (structure.json "stages": the top folders in the order the work is done; "beside": the other
+    top folders allowed, e.g. where finished work lives and a workbench). Each stage holds the same drawers:
+    method.md (how the stage is done), research/, tools/, checks/. Held from the day the list is written:
+    a stage that is not there, a stage with no method.md, and a top folder that is neither a stage nor beside."""
+    stages = S.get("stages") or []
+    if not stages:
+        return []
+    root = Path(root)
+    if dirs is None:
+        dirs = sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith("."))
+    has = has or (lambda p: (root / p).is_file())
+    ok = set(stages) | set(S.get("beside") or []) | {"loop", "node_modules"}
+    out = [f"stage {s}: the folder is not there" for s in stages if s not in dirs]
+    out += [f"stage {s}: it has no method.md; a stage says how it is done, on one page" for s in stages if s in dirs and not has(f"{s}/method.md")]
+    out += [f"{d}/: a folder at the top that is neither a stage nor listed beside them" for d in dirs if d not in ok]
+    return out
+
+
 def problems(S, R):
     """What a close refuses. Before the owner locks the tree it is a draft: only its own shape is held."""
     out = shape_problems(S)
@@ -243,7 +262,7 @@ def brief(root):
             out.append(f"we are in: {p.get('name') or here} ({here}): {p['job'][:160]}" + (f" · short: {'; '.join(s)[:160]}" if s else ""))
         else:
             out.append("NOW names no place of the tree: say which place the work is in ('Place: <id>' in the line) before starting it")
-        pr = problems(S, R) + now_problems(root, S)
+        pr = problems(S, R) + now_problems(root, S) + stage_problems(root, S)
         if pr:
             out.append(f"THE TREE HAS {len(pr)} PROBLEM(S): {pr[0][:200]}")
         return out
@@ -308,8 +327,29 @@ def selftest():
     return 0
 
 
+def stage_selftest():
+    S = {"stages": ["0-core", "1-ideas"], "beside": ["films"]}
+    yes = lambda p: True
+    bad = []
+    if stage_problems(".", S, ["0-core", "1-ideas", "films", "loop"], yes):
+        bad.append("a clean set of stage folders was refused")
+    if not any("not there" in p for p in stage_problems(".", S, ["0-core", "films"], yes)):
+        bad.append("a missing stage folder was let through")
+    if not any("no method.md" in p for p in stage_problems(".", S, ["0-core", "1-ideas"], lambda p: p.startswith("0-core"))):
+        bad.append("a stage with no method was let through")
+    if not any("toolkit/" in p for p in stage_problems(".", S, ["0-core", "1-ideas", "toolkit"], yes)):
+        bad.append("a top folder that is no stage was let through")
+    if stage_problems(".", {}, ["anything"], yes):
+        bad.append("a project with no stage folders was held to them")
+    return bad
+
+
 def main(argv):
     if argv[:1] == ["selftest"]:
+        b = stage_selftest()
+        if b:
+            print("structure selftest (stages): FAIL\n  - " + "\n  - ".join(b))
+            return 1
         return selftest()
     root = kit.ROOT
     if argv[:1] == ["lock"]:
@@ -328,7 +368,7 @@ def main(argv):
         print(card(S, R, argv[argv.index("--place") + 1]))
         return 0
     if "--check" in argv:
-        pr = problems(S, R) + now_problems(root, S)
+        pr = problems(S, R) + now_problems(root, S) + stage_problems(root, S)
         for p in pr:
             kit.catch("structure", p)
         print("structure: NOT CLEAN\n  " + "\n  ".join(pr) if pr else "structure: clean")

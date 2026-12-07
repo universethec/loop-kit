@@ -18,6 +18,17 @@ yes or change a line; it builds the project, makes the first commit, and every s
   somewhere to point: what does this place do, where is it short, which other place does it lean on. Once you lock
   it with your own words, every close refuses a code file with no place and a new link that breaks a rule; the links
   that broke one on the day of the lock are listed and can only go down. `structure.py --place <id>` shows one place.
+- **Stage folders, when the work has an order.** Write `"stages"` into `loop/structure.json`: the top folders in the
+  order the work gets done (`0-core`, `1-ideas`, `2-script`, ...), and `"beside"` for the other top folders you allow
+  (where finished work lives, a workbench). Each stage holds the same four drawers: `method.md` (how the stage is
+  done, one page), `research/`, `tools/`, `checks/`. Every close then refuses a stage that is missing, a stage with no
+  `method.md`, and a top folder that is neither. The folder list is the map: nothing is filed where the session
+  happened to be working.
+- **One place to start from.** `loop/scripts/start.py`. The start hook prints the note of where
+  we are, the road in two lines ("You are here: stage 2 of 5"), the handover the session before wrote, and the small
+  pieces that handover names; nothing else. The handover is the last act of a debrief: `purpose` (one sentence),
+  `read_first` (small named pieces, never a whole file), `dont_assume`; at most 200 words. Every close refuses a part
+  past its cap, a missing handover, and a piece that is not there. The road is the one list of where we are.
 - **The road and the done map.** Your project is a few steps; each step is done only when its lines pass (a file
   exists, a command passes, a file holds some words), never because a sentence says so. The road (phases over the
   steps) changes only through your own words, as a numbered version. A page, `loop/roadmap.html`, shows where you are.
@@ -109,6 +120,8 @@ What the start screen and the commands say, in plain words.
 | the tree, place | The parts of the project, top to bottom, each with one job and its files. A place uses only the places above it. Agreed before the road; changed only by your words. |
 | draft, locked (the tree) | A draft tree is shown and checked for its shape only. Locked, with your words: the code is held to it at every close. |
 | link, break, known break | A link: one file using another across two places. A break: a link the tree's rules do not allow. Known breaks are the ones that existed at the lock; the list only gets shorter. |
+| stage, drawer | A stage: one top folder, numbered in the order the work gets done. Its drawers: the method, the research, the tools, the checks. |
+| handover | What the session before left for this one: the purpose, what to read first, what not to assume. |
 | road, phase | The plan: a few stretches (phases), in order. The road changes only when you say so, as a new numbered version. |
 | done map, step | The list of small pieces of work (steps). A step is done only when a machine can check it. |
 | line, met | One thing a machine checks for a step (a file is there, a command works). Met means it passed. |
@@ -166,3 +179,8 @@ is the real test. Improvements to the kit reach projects booted after them. For 
 `python3 loop-kit/new_project.py --upgrade ~/code/my-project` lists what changed in the kit since (files that differ,
 files that are new, and the files filled at boot to compare by hand); `--diff` shows the lines. It only reads: you
 or a session copy over what you want, then run the project's checks.
+
+Upgrading a running project to the one-place start (2026-12-07): copy `start.py`, `handoff_check.py`, `structure.py`
+and `locks.py` from the kit's `template/loop/scripts/`; point the SessionStart hook in `.claude/settings.json` at
+`loop/scripts/start.py`; take the `## Start` lines of the kit's `CLAUDE.md` and the handover paragraph of the `debrief`
+topic in `loop/qa/how.json`; run `bash loop/scripts/selftest.sh`; commit with your own hand (these are locks).

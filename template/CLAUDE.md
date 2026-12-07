@@ -4,8 +4,8 @@
 
 ## Start
 
-Read the start screen (NOW, the last session). Tell the owner in two plain lines where we are and why. Work only a
-startable step, in the place of the tree that NOW names.
+Read the start screen (NOW, the road, the handover). Tell the owner in two plain lines where we
+are and why, then: **"Purpose of this session: [X]."** Say the new one when it changes.
 
 ## Working with the owner
 

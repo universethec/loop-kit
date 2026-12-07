@@ -26,7 +26,8 @@ COMMIT_LOCKS = [x for x in LOCKS if x not in WRITTEN_BY_SCRIPTS]
 
 
 def git(root, *a):
-    r = subprocess.run(["git", *a], cwd=root, capture_output=True, text=True)
+    # errors="replace": a staged picture or zip is not text; reading it must not crash the hook
+    r = subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, errors="replace")
     return r.returncode, r.stdout
 
 

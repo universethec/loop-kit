@@ -66,7 +66,18 @@ def structure_problems(root):
     S = structure.load(root)
     if S is None:
         return []
-    return structure.problems(S, structure.relate(root, S)) + structure.now_problems(root, S)
+    return structure.problems(S, structure.relate(root, S)) + structure.now_problems(root, S) + structure.stage_problems(root, S)
+
+
+def start_problems(root):
+    r = subprocess.run([sys.executable, "-I", str(HERE / "start.py"), "--check"], cwd=root, capture_output=True, text=True)
+    out = [x.strip(" -") for x in r.stdout.splitlines()[1:] if x.strip()] if r.returncode else []
+    try:  # a project that never had a session cannot have a handover yet: the first debrief writes the first one
+        import json
+        none_yet = not (json.loads((Path(root) / "loop" / "qa" / "sessions.json").read_text()).get("sessions") or [])
+    except Exception:
+        none_yet = True
+    return [x for x in out if not (none_yet and "left no handover" in x)]
 
 
 def check(root):
@@ -79,6 +90,7 @@ def check(root):
     out += [("handoff:map-stale", p) for p in map_problems(root)]
     out += [("handoff:road", p) for p in road_problems(root)]
     out += [("handoff:tree", f"the tree: {p}") for p in structure_problems(root)]
+    out += [("handoff:start", f"the start: {p}") for p in start_problems(root)]
     return out
 
 

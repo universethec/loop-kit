@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 -I loop/scripts/brief.py"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 -I loop/scripts/start.py"
           }
         ]
       }

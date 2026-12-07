@@ -1,4 +1,4 @@
-/* The dashboard's look: Harbingr v1 (the owner, 2026-11-13: "you can use the harbingr style from now on"). One screen, no
+/* The dashboard's look. One screen, no
    scrolling on a laptop: the top bar, then four cards; the rest opens in drawers. Linked by the page roadmap.py writes. */
 :root{--bg:#121212;--surface:#191919;--raise:#1f1f1f;--stroke:#434343;--stroke2:#252525;--ink:#FFFFFFE5;--ink2:#FFFFFFB2;--muted:#8A8A8A;
 --accent:#CCBF17;--accent-soft:#CCBF1724;--green:#6EA435;--green-t:#97C459;--yellow-t:#E4C07A;--red:#E55353;--red-t:#EF8787;

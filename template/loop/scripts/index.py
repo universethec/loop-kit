@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # The project's index on the start screen: what exists, the mission ledger's newest entry, and the owner's corrections in
-# force. Ported from harbingr-v2 (2026-11-16, the owner: "we don't have a summary of the project"; "this is like a ledger that
+# force. (2026-11-16, the owner: "we don't have a summary of the project"; "this is like a ledger that
 # in theory should focus the mission more and more"; "we literally have this built"). One file holds all three:
 # loop/qa/index.json. Lean on purpose: the start screen reads one screen, and depth is one command away.
 #
@@ -22,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
 
-CAP = 30
+CAP = 40
 REL = "loop/qa/index.json"
 
 

@@ -65,8 +65,8 @@ def dump(x):
 def said_checker():
     """Whether a line is among what the owner typed: this project's words check when it has one; None when it has none."""
     try:
-        import alex_said
-        return alex_said.said
+        import owner_said
+        return owner_said.said
     except ImportError:
         return None
 

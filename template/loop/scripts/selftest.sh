@@ -11,7 +11,7 @@
 # The pre-commit hook runs this whenever a file under loop/scripts/ is staged.
 cd "$(dirname "$0")/../.." || exit 1
 fail=0
-for s in build_donemap qa review_check guard_tool locks handoff_check dream lookup roadmap questions index listen plain loop draft recover activity growth structure lean; do
+for s in build_donemap qa review_check guard_tool locks handoff_check dream lookup roadmap questions index listen plain loop draft recover activity growth structure lean start; do
   out="$(python3 -I "loop/scripts/$s.py" selftest 2>&1)"; rc=$?
   printf '%s\n' "$out" | tail -1
   if [ $rc -ne 0 ]; then printf '%s\n' "$out"; fail=1; fi
